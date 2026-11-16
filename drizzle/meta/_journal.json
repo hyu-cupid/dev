@@ -1,0 +1,9 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {"idx": 0, "version": "6", "when": 1794366000000, "tag": "0000_shared_state", "breakpoints": true},
+    {"idx": 1, "version": "6", "when": 1794369600000, "tag": "0001_guest_sessions", "breakpoints": true},
+    {"idx": 2, "version": "6", "when": 1794783600000, "tag": "0002_storage_migration_guard", "breakpoints": true}
+  ]
+}

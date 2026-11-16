@@ -1,0 +1,38 @@
+{
+  "name": "eight-erica-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --lan",
+    "web": "expo start --web --port 8081",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "native:android": "expo run:android",
+    "native:ios": "expo run:ios",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "export": "expo export --platform all"
+  },
+  "dependencies": {
+    "expo": "~57.0.33",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "expo-status-bar": "~57.0.1",
+    "expo-system-ui": "~57.0.4",
+    "expo-linear-gradient": "~57.0.2",
+    "expo-secure-store": "~57.0.4",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-svg": "15.15.4",
+    "@react-native-community/datetimepicker": "9.1.0",
+    "react-native-web": "~0.21.0",
+    "react-dom": "19.2.3",
+    "@expo/vector-icons": "^15.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "typescript": "~6.0.3"
+  },
+  "packageManager": "pnpm@11.25.0"
+}
