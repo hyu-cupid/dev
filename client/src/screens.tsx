@@ -7,6 +7,8 @@ import {application,applicationLabel,count,couponExpiry,day,departments,fullDate
 import {Badge,Bowl,Button,Chips,colors,Empty,Field,Heading,Hero,Icon,Info,s,type IconName} from './ui';
 import DateFields from './DateFields';
 import {initialRoute} from './browser';
+import {MeetingPlacePicker,ShopLocationMap} from './LocationMaps';
+import type {MeetingLocation} from './types';
 export type ScreenProps={go:(screen:Screen)=>void;toast:(message:string)=>void;notice:(title:string,message:string)=>void;confirm:(title:string,message:string,fn:()=>Promise<void>|void,label?:string,danger?:boolean)=>void};
 export function MeetingCard({meeting:m,go}:Pick<ScreenProps,'go'>&{meeting:Meeting}){
   const {state}=useStore(),own=m.hostId===state.user?.id,a=application(m,state.user?.id),st=status(m);
@@ -72,10 +74,11 @@ export function MeetingDetail({id,...props}:ScreenProps&{id?:string}){
 function Fact({icon,title,value}:{icon:IconName;title:string;value:string}){return <View style={[s.row,{marginBottom:16}]}><Icon name={icon} color="#8B9CC2" size={18}/><Text style={[s.small,{width:42}]}>{title}</Text><Text style={{flex:1,fontSize:13,fontWeight:'600',color:'#5D6C88'}}>{value}</Text></View>;}
 export function CreateMeeting(props:ScreenProps){
   const {write,busy}=useStore(),initial=new Date(Date.now()+3600000),[title,setTitle]=useState(''),[description,setDescription]=useState(''),[place,setPlace]=useState('학생식당'),[capacity,setCapacity]=useState(4),[date,setDate]=useState(localDate(initial)),[clock,setClock]=useState([String(initial.getHours()).padStart(2,'0'),String(initial.getMinutes()).padStart(2,'0')].join(':')),[tag,setTag]=useState(tags[0]),[error,setError]=useState('');
-  async function create(){setError('');try{const input=validateMeeting({title,description,place,capacity,start:parseDateTime(date,clock),tag});const result=await write('meetings',input);props.go({name:'meeting',id:String(result.meeting.id)});props.toast('모임을 만들었어요. 웹과 앱에서 함께 볼 수 있어요!');}catch(e){setError((e as Error).message);}}
+  const [location,setLocation]=useState<MeetingLocation>({zone:'학교 안'});
+  async function create(){setError('');try{const input=validateMeeting({title,description,place,location,capacity,start:parseDateTime(date,clock),tag});const result=await write('meetings',input);props.go({name:'meeting',id:String(result.meeting.id)});props.toast('모임을 만들었어요. 웹과 앱에서 함께 볼 수 있어요!');}catch(e){setError((e as Error).message);}}
   return <><Heading title="우리, 같이 먹을까요?" subtitle="작은 제안에서 새로운 만남이 시작돼요."/><View style={s.card}>
     <Field label="모임 제목 *" accessibilityLabel="모임 제목" value={title} onChangeText={setTitle} maxLength={60} placeholder="예: 수업 끝나고 같이 저녁 먹어요 🍚" hint={title.length+' / 60'}/><DateFields date={date} clock={clock} onDate={setDate} onClock={setClock}/>
-    <Text style={s.label}>장소 *</Text><Chips items={['학생식당','학생복지관','정문 앞','후문 앞']} value={place} onChange={setPlace}/><Field label="만날 장소를 구체적으로 적어 주세요" accessibilityLabel="모임 장소" value={place} onChangeText={setPlace} maxLength={60} placeholder="예: 학생식당 입구"/>
+    <MeetingPlacePicker place={place} location={location} onName={setPlace} onLocation={setLocation}/><Field label="만날 장소를 구체적으로 적어 주세요" accessibilityLabel="모임 장소" value={place} onChangeText={setPlace} maxLength={60} placeholder="예: 학생식당 입구"/>
     <Text style={s.label}>모집 인원 *</Text><View style={[s.between,z.counter]}><Text style={s.small}>나를 포함해 3~6명</Text><View style={s.row}><Pressable accessibilityRole="button" accessibilityLabel="인원 줄이기" disabled={capacity<=3} onPress={()=>setCapacity(v=>v-1)} style={[z.counterButton,capacity<=3&&{opacity:.3}]}><Icon name="remove" color={colors.blue}/></Pressable><Text style={z.counterNumber}>{capacity}명</Text><Pressable accessibilityRole="button" accessibilityLabel="인원 늘리기" disabled={capacity>=6} onPress={()=>setCapacity(v=>v+1)} style={[z.counterButton,capacity>=6&&{opacity:.3}]}><Icon name="add" color={colors.blue}/></Pressable></View></View>
     <Text style={s.label}>어떤 분위기인가요?</Text><Chips items={tags} value={tag} onChange={setTag}/><Field label="모임 소개 *" accessibilityLabel="모임 소개" multiline value={description} onChangeText={setDescription} maxLength={1000} placeholder="어떤 친구들과 어떤 시간을 보내고 싶은지 알려 주세요." hint={description.length+' / 1,000'}/>
     <Info>개설자는 확정 인원 1명으로 포함됩니다.{'\n'}친구의 신청을 상세 화면에서 승인·거절할 수 있어요.</Info>{!!error&&<Text accessibilityRole="alert" style={[s.error,{marginBottom:15}]}>{error}</Text>}<Button loading={busy} onPress={()=>void create()} icon="add">모임 만들기</Button>
@@ -88,7 +91,8 @@ export function Activities(props:ScreenProps){
 function ShopCards({items,go}:{items:Shop[];go:ScreenProps['go']}){return <View style={z.shopGrid}>{items.map(shop=><Pressable accessibilityRole="button" accessibilityLabel={shop.name+' 상세 보기'} key={shop.id} onPress={()=>go({name:'store',id:shop.id})} style={z.shopCard}><View style={[z.shopCover,{backgroundColor:shop.color}]}><Text style={z.shopCaption}>{shop.caption}</Text><Text style={z.shopEmoji}>{shop.emoji}</Text></View><View style={z.shopContent}><View style={[s.between,{flexWrap:'wrap'}]}><Text style={z.shopTitle}>{shop.name}</Text><Badge tone="gray">{shop.type}</Badge></View><Text style={[s.small,{marginTop:8}]}>{shop.place}</Text><Text style={z.shopBenefit}>{shop.benefit}</Text></View></Pressable>)}</View>;}
 export function Stores(props:ScreenProps){
   const [filter,setFilter]=useState('전체');
-  return <><Heading title="주변 매장" subtitle="캠퍼스 가까이, 함께하면 더 좋은 곳."/><Info>실제 제휴가 없는 가상 매장·시연용 쿠폰입니다.{'\n'}실제 주문·예약·쿠폰 사용은 제공하지 않아요.</Info><Chips items={['전체','식당','카페']} value={filter} onChange={setFilter}/><ShopCards items={shops.filter(shop=>filter==='전체'||shop.type===filter)} go={props.go}/></>;
+  const visible=shops.filter(shop=>filter==='전체'||shop.type===filter);
+  return <><Heading title="주변 매장" subtitle="캠퍼스 가까이, 함께하면 더 좋은 곳."/><Info>실제 제휴가 없는 가상 매장·시연용 쿠폰입니다.{'\n'}실제 주문·예약·쿠폰 사용은 제공하지 않아요.</Info><Chips items={['전체','식당','카페']} value={filter} onChange={setFilter}/><ShopLocationMap shops={visible} onOpen={id=>props.go({name:'store',id})}/><ShopCards items={visible} go={props.go}/></>;
 }
 export function StoreDetail({id,...props}:ScreenProps&{id?:string}){
   const {state,write,busy}=useStore(),shop=shops.find(x=>x.id===id);if(!shop)return <Empty title="매장을 찾을 수 없어요" description="매장 목록에서 다시 선택해 주세요."/>;

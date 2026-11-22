@@ -8,6 +8,7 @@ import {Button,colors,Icon,s,type IconName} from './src/ui';
 import type {Screen} from './src/types';
 import {Sidebar,RightRail} from './src/Desktop';
 import {initialRoute,isWeb,publishRoute,routeHash,subscribeRoute,webTitle} from './src/browser';
+import {MeetingLocationMap} from './src/LocationMaps';
 type Dialog={title:string;message:string;fn?:()=>Promise<void>|void;label?:string;danger?:boolean};
 const rootScreens=['home','meetings','stores','profile'];
 function EightApp(){
@@ -32,7 +33,7 @@ function EightApp(){
   else switch(screen.name){
     case 'home':content=<Home {...props}/>;break;
     case 'meetings':content=<MeetingList {...props}/>;break;
-    case 'meeting':content=<MeetingDetail {...props} id={screen.id}/>;break;
+    case 'meeting':content=<><MeetingDetail {...props} id={screen.id}/><MeetingLocationMap id={screen.id}/></>;break;
     case 'create':content=<CreateMeeting {...props}/>;break;
     case 'activities':content=<Activities {...props}/>;break;
     case 'stores':content=<Stores {...props}/>;break;
