@@ -18,3 +18,8 @@ test('기존 상세 링크·쿠폰 링크와 잘못된 URL 처리가 유지된�
   assert.equal(routeHash({name:'meeting',id:'테스트 모임'}),'#/meeting/'+encodeURIComponent('테스트 모임'));
   assert.deepEqual(parseRoute(''),{name:'home'});
 });
+test('예전 학교 인증 링크도 실제 학교 이메일 인증 화면으로 연결한다',()=>{
+  const school={name:'school-email'} as const;
+  assert.deepEqual(parseRoute('#/school'),school);
+  assert.deepEqual(parseRoute(routeHash(school)),school);
+});

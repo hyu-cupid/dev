@@ -4,6 +4,7 @@
     "slug": "eight-erica-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "eight-erica",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F6F8FC",
