@@ -1,5 +1,5 @@
 import type {Screen} from './types';
-const valid=new Set(['home','meetings','meeting','create','activities','stores','store','wallet','profile','school','notifications']);
+const valid=new Set(['home','meetings','meeting','create','activities','stores','store','wallet','profile','school','school-email','notifications']);
 export function parseRoute(hash:string):Screen{
   const [name,id]=hash.replace(/^#\/?/,'').split('/');
   if(!valid.has(name))return {name:'home'};

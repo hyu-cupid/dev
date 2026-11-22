@@ -52,7 +52,7 @@ mkdirSync(path.join(output,'server'),{recursive:true});
 mkdirSync(path.join(output,'.openai'),{recursive:true});
 const model=readFileSync(path.join(root,'web/model.js'),'utf8');
 const seedCode=model.slice(model.indexOf('  function seed('),model.indexOf('  function count('));
-const serverSource=['storage.mjs','storage-migration.mjs','api.mjs'].map(name=>readFileSync(path.join(root,'worker',name),'utf8').replace(/^import .+ from '\.\/(storage|storage-migration)\.mjs';\r?\n/gm,'')).join('\n');
+const serverSource=['storage.mjs','storage-migration.mjs','school-otp.mjs','api.mjs'].map(name=>readFileSync(path.join(root,'worker',name),'utf8').replace(/^import .+ from '\.\/(storage|storage-migration|school-otp)\.mjs';\r?\n/gm,'')).join('\n');
 writeFileSync(path.join(output,'server/index.js'),'const ASSETS='+JSON.stringify(assets)+';\n'+seedCode+'\n'+serverSource+'\nexport default {fetch:createHandler(ASSETS,seed)};\n');
 writeFileSync(path.join(output,'server/package.json'),'{"type":"module"}\n');
 cpSync(path.join(root,'.openai/hosting.json'),path.join(output,'.openai/hosting.json'));

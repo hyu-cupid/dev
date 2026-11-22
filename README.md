@@ -35,9 +35,17 @@
 
 모임 개설에서 학교 안·학교 앞을 고르고 장소를 입력합니다. 웹의 카카오맵이 설정되면 지도에서 선택한 지점을 저장해 모임 상세에 표시합니다. 기존 모임과 네이티브 앱에서는 장소 이름과 카카오맵 링크로 위치를 확인할 수 있습니다. 주변 매장과 쿠폰은 시연용이며 지도에 표시되는 매장 위치도 예시입니다. 지도는 모임·매장 좌표를 사용하며 개인 GPS는 수집하지 않습니다.
 
+마이페이지의 학교 이메일 인증은 `@hanyang.ac.kr` 메일로 받은 숫자 6자리를 서버에서 검증합니다. 인증 결과는 기존 게스트 프로필에 기록됩니다. 이메일 소유 확인에 해당하며, ERICA 소속과 재학·휴학 확인은 별도 학적 확인이 필요합니다. 이메일 발송을 설정하기 전에는 모의 인증을 체험할 수 있습니다.
+
 ### 카카오맵 설정
 
 카카오디벨로퍼스에서 카카오맵 API를 활성화하고 JavaScript 키에 공개 사이트의 HTTPS 출처를 등록합니다. 개발용 등록이 필요하면 로컬 웹의 실제 출처도 추가합니다. Sites 런타임 환경 변수 `KAKAO_MAP_JS_KEY`에 JavaScript 키를 넣고 배포합니다. 지도 SDK와 타일 출처는 이 키가 설정된 경우에만 허용합니다. [카카오맵 Web API 가이드](https://apis.map.kakao.com/web/guide/)
+
+### 학교 메일 OTP 설정
+
+1. Supabase Auth에 승인된 발신 주소와 Custom SMTP를 설정합니다. 기본 SMTP는 프로젝트 팀 주소만 지원합니다. [Supabase SMTP 설정](https://supabase.com/docs/guides/auth/auth-smtp)
+2. Supabase Auth의 Magic Link와 Confirm signup 메일 템플릿에 `{{ .Token }}`을 넣고, 이메일 코드 길이는 6자리, 만료는 600초로 설정합니다. 처음 사용한 학교 주소는 Supabase Auth에 이메일 사용자로 등록됩니다. 앱의 프로필에는 인증 시각만 추가됩니다. [Supabase OTP 설정](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+3. Sites 런타임 환경 변수 `SCHOOL_OTP_ENABLED=true`로 활성화하고 배포합니다. 학교 메일 수신, 코드 확인, 잘못된 코드 거절을 실제 메일함으로 검증합니다. 메일 발송 자격 증명은 Supabase에 보관합니다.
 
 ## 소스와 실행
 

@@ -1,5 +1,6 @@
 import {createStorageResolver,StorageError} from './storage.mjs';
 import {handleStorageMigration} from './storage-migration.mjs';
+import {handleSchoolOtp,schoolOtpEnabled,SchoolOtpError} from './school-otp.mjs';
 // Shared API. Guest capabilities are random, HttpOnly cookies; nicknames are not identities.
 const COUPONS=new Set(['cafe','sodam','pasta','bakery']);
 const SESSION_COOKIE='eight_guest';
@@ -38,7 +39,7 @@ function meetingLocation(input){
 function kakaoKey(env){return /^[a-f0-9]{32}$/i.test(env.KAKAO_MAP_JS_KEY||'')?env.KAKAO_MAP_JS_KEY:null;}
 function validateMeeting(b,allowPast=false){const title=clean(b.title,60,'모임 제목'),description=clean(b.description,1000,'모임 소개'),place=clean(b.place,60,'장소');const capacity=Number(b.capacity);if(!Number.isInteger(capacity)||capacity<3||capacity>6)fail(400,'정원은 개설자를 포함해 3~6명이에요.');if(!Number.isFinite(Date.parse(b.start))||(!allowPast&&Date.parse(b.start)<=Date.now()))fail(400,'현재 이후의 시작 일시를 선택해 주세요.');return {title,description,place,...meetingLocation(b.location),capacity,start:new Date(b.start).toISOString(),tag:typeof b.tag==='string'?b.tag.slice(0,30):'새 친구 환영'};}
 function publicMeeting(m,userId){return {...m,applications:m.hostId===userId?m.applications:m.applications.filter(a=>a.userId===userId)};}
-export function createHandler(assets,makeSeed,{supabaseFetch}={}){
+export function createHandler(assets,makeSeed,{supabaseFetch,authFetch}={}){
   const resolveStorage=createStorageResolver(supabaseFetch);
   const initialized=new WeakMap();
   async function bootstrap(db){
@@ -48,7 +49,7 @@ export function createHandler(assets,makeSeed,{supabaseFetch}={}){
   }
   async function state(db,userId,createdAt,env){const [meetings,profile,coupons]=await Promise.all([
     db.meetings(),userId?db.profile(userId):null,userId?db.coupons(userId):[]
-  ]);return {version:3,shared:true,guestEnabled:true,signedIn:!!userId,user:profile,meetings:meetings.filter(m=>!m.deleted).map(m=>publicMeeting(m,userId)),coupons,createdAt,features:{kakaoMapKey:kakaoKey(env)}};}
+  ]);return {version:3,shared:true,guestEnabled:true,signedIn:!!userId,user:profile,meetings:meetings.filter(m=>!m.deleted).map(m=>publicMeeting(m,userId)),coupons,createdAt,features:{kakaoMapKey:kakaoKey(env),schoolOtp:schoolOtpEnabled(env)}};}
   async function update(db,id,change){
     // Compare-and-swap ensures two simultaneous approvals cannot overfill a meeting.
     for(let n=0;n<8;n++){
@@ -99,12 +100,25 @@ export function createHandler(assets,makeSeed,{supabaseFetch}={}){
       }
       if(!userId)fail(401,'닉네임을 입력하고 게스트로 시작해 주세요.');
       if(p==='/api/profile'){
-        const profile={id:userId,name:clean(b.name,12,'이름'),email:clean(b.email,100,'시연용 이메일'),dept:clean(b.dept,40,'소속'),studentStatus:['재학','휴학'].includes(b.studentStatus)?b.studentStatus:'재학',verified:false,demoVerified:true,guest:true};
+        const previous=await db.profile(userId);
+        const profile={...previous,id:userId,name:clean(b.name,12,'이름'),email:clean(b.email,100,'시연용 이메일'),dept:clean(b.dept,40,'소속'),studentStatus:['재학','휴학'].includes(b.studentStatus)?b.studentStatus:'재학',verified:false,demoVerified:true,guest:true};
         await db.saveProfile(profile);
         return json({state:await currentState(userId)});
       }
       const user=await db.profile(userId);
       if(!user)fail(403,'학교 인증 체험을 먼저 완료해 주세요.');
+      if(p==='/api/school/otp/send'||p==='/api/school/otp/verify'){
+        if(!guestId)fail(401,'게스트로 다시 연결한 후 인증해 주세요.');
+        if(user.schoolEmailVerifiedAt)return json({state:await currentState(userId)});
+        const action=p.endsWith('/send')?'send':'verify';
+        const result=await handleSchoolOtp(action,b,user,env,authFetch);
+        if(action==='verify'){
+          const latest=await db.profile(userId);
+          await db.saveProfile({...latest,...result});
+          return json({state:await currentState(userId)});
+        }
+        return json({...result,state:await currentState(userId)});
+      }
       if(p==='/api/meetings'){
         const fields=validateMeeting(b),id='m-'+crypto.randomUUID();
         const m={...fields,id,hostId:userId,hostName:user.name,hostDept:user.dept,members:[],applications:[],closed:false};
@@ -147,7 +161,7 @@ export function createHandler(assets,makeSeed,{supabaseFetch}={}){
         if(action==='sample'){requireRoom(m);if(m.applications.filter(a=>a.status==='pending').length>=3)fail(409,'먼저 대기 중인 신청을 처리해 주세요.');const n=m.applications.length;m.applications.push({userId:'sample-'+crypto.randomUUID(),name:['김민서','이하준','박지우'][n%3],dept:'컴퓨터학부',status:'pending'});}
       });
       return json({state:await currentState(userId)});
-    }catch(e){if(!(e instanceof HttpError||e instanceof StorageError))console.error('Eight API error',e.message);return json({error:e instanceof HttpError||e instanceof StorageError?e.message:'공유 저장소 처리에 실패했어요. 잠시 후 다시 시도해 주세요.'},e.status||500);}
+    }catch(e){const known=e instanceof HttpError||e instanceof StorageError||e instanceof SchoolOtpError;if(!known)console.error('Eight API error',e.message);return json({error:known?e.message:'공유 저장소 처리에 실패했어요. 잠시 후 다시 시도해 주세요.'},e.status||500);}
   };
   // Only the local Expo web preview needs CORS. Native apps do not use browser CORS.
   return async function(request,env){

@@ -30,7 +30,7 @@ export function Welcome({go,toast}:ScreenProps){
     <Field label="닉네임 *" accessibilityLabel="닉네임" autoCapitalize="none" autoCorrect={false} maxLength={12} value={name} onChangeText={setName} placeholder="예: 에리카" hint="다른 참여자에게 보이는 이름이에요. 최대 12자" returnKeyType="done" onSubmitEditing={()=>void start()}/>
     <Text style={s.label}>소속 (선택)</Text><Chips items={departments} value={dept} onChange={setDept}/>
     <Info>학교·신원을 확인하지 않는 공개 데모예요.{'\n'}모임과 닉네임은 링크 방문자에게 공유됩니다.{'\n'}같은 {Platform.OS==='web'?'브라우저':'앱'}에서 내 모임을 관리할 수 있어요.</Info>
-    {!!error&&<Text accessibilityRole="alert" style={[s.error,{marginBottom:14}]}>{error}</Text>}<Button loading={busy} onPress={()=>void start()} icon="arrow-forward">게스트로 시작하기</Button><Text style={[s.small,{textAlign:'center',marginTop:16}]}>학교 인증은 시작 후 마이페이지에서{'\n'}선택형 모의 체험으로 확인할 수 있어요.</Text>
+    {!!error&&<Text accessibilityRole="alert" style={[s.error,{marginBottom:14}]}>{error}</Text>}<Button loading={busy} onPress={()=>void start()} icon="arrow-forward">게스트로 시작하기</Button><Text style={[s.small,{textAlign:'center',marginTop:16}]}>학교 이메일 인증은 시작 후 마이페이지에서 선택할 수 있어요.</Text>
   </View></View>;
 }
 export function Home(props:ScreenProps){

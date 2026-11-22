@@ -9,6 +9,7 @@ import type {Screen} from './src/types';
 import {Sidebar,RightRail} from './src/Desktop';
 import {initialRoute,isWeb,publishRoute,routeHash,subscribeRoute,webTitle} from './src/browser';
 import {MeetingLocationMap} from './src/LocationMaps';
+import SchoolVerification,{SchoolEmailCard} from './src/SchoolVerification';
 type Dialog={title:string;message:string;fn?:()=>Promise<void>|void;label?:string;danger?:boolean};
 const rootScreens=['home','meetings','stores','profile'];
 function EightApp(){
@@ -18,7 +19,7 @@ function EightApp(){
   const screen=history[history.length-1],user=store.state.user&&!store.paused?store.state.user:null;
   const go=useCallback((target:Screen)=>{setHistory(previous=>routeHash(previous[previous.length-1])===routeHash(target)?previous:!isWeb&&rootScreens.includes(target.name)?[target]:[...previous,target]);publishRoute(target);scroll.current?.scrollTo({y:0,animated:false});},[]);
   useEffect(()=>subscribeRoute(target=>{setDialog(null);setHistory(previous=>{if(routeHash(previous[previous.length-1])===routeHash(target))return previous;const index=previous.findIndex(s=>routeHash(s)===routeHash(target));return index>=0?previous.slice(0,index+1):[...previous,target];});scroll.current?.scrollTo({y:0,animated:false});}),[]);
-  useEffect(()=>{webTitle(!user?'게스트로 시작':({home:'홈',meetings:'모임 찾기',meeting:'모임 상세',create:'모임 만들기',activities:'내 활동',stores:'주변 매장',store:'매장 혜택',wallet:'내 쿠폰함',profile:'마이페이지',school:'학교 인증 체험',notifications:'활동 소식'}[screen.name]));},[screen.name,user?.id]);
+  useEffect(()=>{webTitle(!user?'게스트로 시작':({home:'홈',meetings:'모임 찾기',meeting:'모임 상세',create:'모임 만들기',activities:'내 활동',stores:'주변 매장',store:'매장 혜택',wallet:'내 쿠폰함',profile:'마이페이지',school:'학교 인증 체험','school-email':'학교 이메일 인증',notifications:'활동 소식'}[screen.name]));},[screen.name,user?.id]);
   const back=useCallback(()=>{if(dialog){if(!dialogBusy)setDialog(null);return true;}if(history.length>1){if(isWeb)window.history.back();else setHistory(h=>h.slice(0,-1));scroll.current?.scrollTo({y:0,animated:false});return true;}if(screen.name!=='home'){go({name:'home'});return true;}return false;},[history.length,screen.name,dialog,dialogBusy,go]);
   useEffect(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',back);return()=>sub.remove();},[back]);
   useEffect(()=>{const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboard(true)),hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboard(false));return()=>{show.remove();hide.remove();if(toastTimeout.current)clearTimeout(toastTimeout.current);};},[]);
@@ -39,8 +40,9 @@ function EightApp(){
     case 'stores':content=<Stores {...props}/>;break;
     case 'store':content=<StoreDetail {...props} id={screen.id}/>;break;
     case 'wallet':content=<Wallet {...props}/>;break;
-    case 'profile':content=<Profile {...props}/>;break;
+    case 'profile':content=<><Profile {...props}/><SchoolEmailCard onOpen={()=>go({name:'school-email'})}/></>;break;
     case 'school':content=<SchoolDemo {...props}/>;break;
+    case 'school-email':content=<SchoolVerification onDone={()=>go({name:'profile'})} onDemo={()=>go({name:'school'})}/>;break;
     case 'notifications':content=<Notifications {...props}/>;break;
   }
   const navActive=['meeting','notifications'].includes(screen.name)?'meetings':screen.name==='store'?'stores':['wallet','school'].includes(screen.name)?'profile':screen.name;
