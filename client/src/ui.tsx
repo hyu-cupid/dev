@@ -1,11 +1,22 @@
 import React from 'react';
-import {StyleSheet,Text,View,Pressable,TextInput,ActivityIndicator,type TextInputProps,type ViewStyle,type StyleProp} from 'react-native';
+import {StyleSheet,Text,View,Image,Pressable,TextInput,ActivityIndicator,type TextInputProps,type ViewStyle,type StyleProp} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {SvgXml} from 'react-native-svg';
 export const colors={blue:'#365CF5',purple:'#6A50DD',ink:'#27344F',muted:'#8591A8',line:'#E7ECF5',bg:'#F6F8FC',green:'#388F75',red:'#C84F61'};
 export type IconName=React.ComponentProps<typeof Ionicons>['name'];
 export const Icon=({name,size=20,color=colors.muted}:{name:IconName;size?:number;color?:string})=><Ionicons name={name} size={size} color={color}/>;
+export function Brand({size=31,inverse=false}:{size?:number;inverse?:boolean}){
+  return <View>
+    <View style={{flexDirection:'row',alignItems:'center',gap:7}}>
+      <Text style={[s.brand,{fontSize:size,color:inverse?'#FFF':colors.blue}]}>
+        에잇<Text style={{color:inverse?'#C5CDFF':'#A2B3ED'}}> ·</Text>
+      </Text>
+      <Image accessible={false} source={require('../assets/hanyang.png')} style={{width:22,height:28}} resizeMode="contain"/>
+    </View>
+    <Text style={[s.brandSub,inverse&&{color:'#C5CDFF'}]}>ERICA, TOGETHER</Text>
+  </View>;
+}
 export function Button({children,onPress,secondary=false,danger=false,small=false,disabled=false,loading=false,icon,style}:{children:React.ReactNode;onPress:()=>void;secondary?:boolean;danger?:boolean;small?:boolean;disabled?:boolean;loading?:boolean;icon?:IconName;style?:StyleProp<ViewStyle>}){
   const color=secondary?colors.blue:danger?colors.red:'#fff';
   return <Pressable accessibilityRole="button" accessibilityState={{disabled:disabled||loading}} disabled={disabled||loading} onPress={onPress} style={({pressed})=>[s.button,secondary&&s.buttonSecondary,danger&&s.buttonDanger,small&&s.buttonSmall,(disabled||loading)&&{opacity:.45},pressed&&{opacity:.75},style]}>{loading?<ActivityIndicator color={color} size="small"/>:<>{icon&&<Icon name={icon} color={color} size={small?16:19}/>}<Text style={[s.buttonText,{color},small&&{fontSize:12}]}>{children}</Text></>}</Pressable>;
@@ -20,6 +31,8 @@ export const bowlXml='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 2
 export const Bowl=({size=130}:{size?:number})=><SvgXml xml={bowlXml} width={size} height={size}/>;
 export function Hero({name,onPress}:{name:string;onPress:()=>void}){return <LinearGradient colors={['#365FF2','#6850DD']} start={{x:0,y:0}} end={{x:1,y:1}} style={s.hero}><View style={s.heroOrb}/><View style={s.heroCopy}><Text style={s.heroKicker}>오늘도 반가워요!</Text><Text style={s.heroTitle}>혼자 먹기 아쉬운 날,{'\n'}우리 같이 밥 먹어요.</Text><Text style={s.heroDesc}>같은 캠퍼스에서 시작하는 가벼운 만남.</Text><Pressable accessibilityRole="button" onPress={onPress} style={s.heroCta}><Text style={s.heroCtaText}>지금 밥친구 찾기</Text><Icon name="arrow-forward" color={colors.blue} size={15}/></Pressable></View><View pointerEvents="none" style={s.heroArt}><Bowl size={134}/></View></LinearGradient>;}
 export const s=StyleSheet.create({
+  brand:{fontWeight:'900',letterSpacing:-1.4},
+  brandSub:{fontSize:7.5,letterSpacing:1.6,fontWeight:'700',color:'#9EABCA',marginTop:3},
   row:{flexDirection:'row',alignItems:'center',gap:8},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},card:{backgroundColor:'#FFF',borderRadius:19,borderWidth:1,borderColor:colors.line,padding:20},
   heading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,marginBottom:22},title:{fontSize:27,fontWeight:'800',letterSpacing:-1,color:colors.ink},subtitle:{fontSize:12,lineHeight:20,color:colors.muted,marginTop:7},sectionTitle:{fontSize:19,fontWeight:'800',letterSpacing:-.5,color:colors.ink},sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:29,marginBottom:14,gap:12},body:{fontSize:14,lineHeight:24,color:'#66738C'},small:{fontSize:11,lineHeight:18,color:colors.muted},
   button:{minHeight:49,borderRadius:12,backgroundColor:colors.blue,paddingHorizontal:18,paddingVertical:13,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},buttonText:{fontSize:14,fontWeight:'700'},buttonSecondary:{backgroundColor:'#EDF2FF',borderWidth:1,borderColor:'#DCE5FF'},buttonDanger:{backgroundColor:'#FFF0F2',borderWidth:1,borderColor:'#F5D9DE'},buttonSmall:{minHeight:38,paddingVertical:9,paddingHorizontal:13,borderRadius:9},

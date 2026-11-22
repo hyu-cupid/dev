@@ -1,10 +1,11 @@
 import React, {useMemo, useState} from 'react';
-import {Linking, Platform, Text, View} from 'react-native';
+import {Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import CampusMap from './CampusMap';
 import {campusCenter, type MapMarker} from './map-types';
 import {useStore} from './store';
 import type {MeetingLocation, Point, Shop} from './types';
-import {Button, Chips, s} from './ui';
+import {Brand, Button, Chips, colors, Heading, Icon, Info, s} from './ui';
 
 const zones = ['학교 안','학교 앞'] as const;
 const meetingSpots:Record<MeetingLocation['zone'],string[]> = {
@@ -33,36 +34,91 @@ export function MeetingPlacePicker({place,location,onName,onLocation}: {
   place:string; location:MeetingLocation;
   onName:(name:string)=>void; onLocation:(value:MeetingLocation)=>void;
 }) {
-  const {state} = useStore();
-  const key = state.features?.kakaoMapKey;
-  const [mapOpen,setMapOpen] = useState(false);
-  const [error,setError] = useState('');
-  const {zone,lat,lng}=location;
-  const markers = useMemo(()=>lat!==undefined&&lng!==undefined?[{lat,lng,id:'meeting',label:'선택한 만남 위치'}]:[],[lat,lng]);
-  function pick(point:Point) {
-    if (point.lat<37.27 || point.lat>37.33 || point.lng<126.80 || point.lng>126.87) {
+  const {zone}=location;
+  return <View style={{gap:8,marginBottom:12}}>
+    <Text style={s.label}>장소 구역</Text>
+    <Chips items={[...zones]} value={zone} onChange={value=>{
+      if(value===zone)return;
+      onName('');
+      onLocation({zone:value==='학교 앞'?'학교 앞':'학교 안'});
+    }}/>
+    <Chips items={meetingSpots[zone]} value={place} onChange={value=>{
+      onName(value);
+      onLocation({zone});
+    }}/>
+  </View>;
+}
+
+export function MeetingPlaceConfirmation({place,location,onLocation}:{
+  place:string;location:MeetingLocation;onLocation:(value:MeetingLocation)=>void;
+}){
+  const {state}=useStore();
+  const key=state.features?.kakaoMapKey;
+  const [visible,setVisible]=useState(false);
+  const [draft,setDraft]=useState<Point>();
+  const [error,setError]=useState('');
+  const name=place.trim();
+  const {lat,lng,zone}=location;
+  const selected=lat!==undefined&&lng!==undefined;
+  const markers=useMemo(()=>draft?[{...draft,id:'meeting',label:name}]:[],[draft,name]);
+
+  function open(){
+    Keyboard.dismiss();
+    setDraft(lat!==undefined&&lng!==undefined?{lat,lng}:undefined);
+    setError('');
+    setVisible(true);
+  }
+
+  function pick(point:Point){
+    if(point.lat<37.27||point.lat>37.33||point.lng<126.80||point.lng>126.87){
       setError('ERICA 주변에서 만날 장소를 선택해 주세요.');
       return;
     }
     setError('');
-    onLocation({...point,zone});
+    setDraft(point);
   }
-  return <View style={{gap:8,marginBottom:12}}>
-    <Text style={s.label}>장소 구역</Text>
-    <Chips items={[...zones]} value={zone} onChange={value=>{if(value!==zone){onName('');onLocation({zone:value==='학교 앞'?'학교 앞':'학교 안'});setError('');}}}/>
-    <Chips items={meetingSpots[zone]} value={place} onChange={value=>{onName(value);onLocation({zone});}}/>
-    {Platform.OS==='web'&&key&&<>
-      <Button small secondary icon="map-outline" onPress={()=>setMapOpen(!mapOpen)}>{mapOpen?'지도 접기':'지도에서 위치 선택'}</Button>
-      {mapOpen&&<>
-        <Text style={s.small}>지도에서 만날 지점을 눌러 주세요.</Text>
-        <CampusMap apiKey={key} title="ERICA 모임 장소 선택 지도" markers={markers} onPick={pick}/>
-      </>}
-      {markers.length>0&&<Text accessibilityLiveRegion="polite" style={s.small}>{zone} · 지도 위치 선택 완료</Text>}
-      {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-    </>}
-    <MapLink label={place.trim()||'캠퍼스'} point={markers[0]}/>
+
+  function accept(){
+    if(draft)onLocation({...draft,zone});
+    setVisible(false);
+  }
+
+  return <View style={{gap:8,marginBottom:20}}>
+    <Button secondary small icon="location-outline" disabled={!name} onPress={open}>지도에서 위치 확인</Button>
+    {selected&&<Text accessibilityLiveRegion="polite" style={s.small}>{zone} · 지도 위치 선택 완료</Text>}
+    {visible&&<Modal visible animationType="slide" onRequestClose={()=>setVisible(false)}>
+      <SafeAreaView style={locationStyles.safe}>
+        <View style={locationStyles.header}><Brand size={28}/></View>
+        <ScrollView contentContainerStyle={locationStyles.content}>
+          <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={()=>setVisible(false)} style={[s.row,locationStyles.back]}>
+            <Icon name="chevron-back" size={17}/><Text style={s.small}>뒤로</Text>
+          </Pressable>
+          <Heading title="매장 위치 확인" subtitle="입력한 장소가 맞는지 지도에서 확인해 주세요."/>
+          {Platform.OS==='web'&&key
+            ? <CampusMap apiKey={key} title="ERICA 모임 장소 선택 지도" markers={markers} onPick={pick}/>
+            : <Info>카카오맵에서 입력한 장소를 검색할 수 있어요.</Info>}
+          <View style={[s.card,locationStyles.details]}>
+            <Text style={s.small}>입력한 장소</Text>
+            <Text style={s.sectionTitle}>{name}</Text>
+            <Text style={s.small}>한양대학교 ERICA 캠퍼스 · {zone}</Text>
+          </View>
+          <MapLink label={name} point={draft}/>
+          <Info>{Platform.OS==='web'&&key?'지도에서 만날 지점을 눌러 주세요. ':''}다른 장소라면 뒤로 가서 수정해 주세요.</Info>
+          {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+          <Button onPress={accept}>이 위치 사용</Button>
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>}
   </View>;
 }
+
+const locationStyles=StyleSheet.create({
+  safe:{flex:1,backgroundColor:colors.bg},
+  header:{paddingHorizontal:22,paddingVertical:15,backgroundColor:'#FFF',borderBottomWidth:1,borderBottomColor:colors.line},
+  content:{width:'100%',maxWidth:860,alignSelf:'center',padding:22,paddingBottom:32},
+  back:{alignSelf:'flex-start',paddingVertical:8,marginBottom:13},
+  details:{gap:8,marginTop:16,marginBottom:12}
+});
 
 export function MeetingLocationMap({id}: {id?:string}) {
   const {state} = useStore();

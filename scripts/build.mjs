@@ -11,7 +11,7 @@ if(!process.argv.includes('--skip-client')){
     if(buildClient!==path.resolve(root,'../eight-mobile'))throw new Error('The Windows build mirror must be the sibling eight-mobile project.');
     // Reuse the already verified Windows dependency installation. All authored
     // code is copied from client/; the mirror is never a separate source version.
-    for(const name of ['App.tsx','index.ts','app.json','package.json','tsconfig.json','src','scripts','tests']){
+    for(const name of ['App.tsx','index.ts','app.json','package.json','tsconfig.json','src','assets','scripts','tests']){
       cpSync(path.join(client,name),path.join(buildClient,name),{recursive:true});
     }
   }
