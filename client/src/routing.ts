@@ -1,5 +1,5 @@
 import type {Screen} from './types';
-const valid=new Set(['home','meetings','meeting','create','activities','stores','store','wallet','profile','school-email','notifications']);
+const valid=new Set(['home','meetings','meeting','create','activities','stores','store','wallet','profile','profile-customization','school-email','notifications']);
 export function parseRoute(hash:string):Screen{
   const [page,id]=hash.replace(/^#\/?/,'').split('/');
   const name=page==='school'?'school-email':page;

@@ -49,7 +49,7 @@ export function createHandler(assets,makeSeed,{supabaseFetch,authFetch}={}){
   }
   async function state(db,userId,createdAt,env){const [meetings,profile,coupons]=await Promise.all([
     db.meetings(),userId?db.profile(userId):null,userId?db.coupons(userId):[]
-  ]);return {version:3,shared:true,guestEnabled:true,signedIn:!!userId,user:profile,meetings:meetings.filter(m=>!m.deleted).map(m=>publicMeeting(m,userId)),coupons,createdAt,features:{kakaoMapKey:kakaoKey(env),schoolOtp:schoolOtpEnabled(env)}};}
+  ]);return {version:3,shared:true,guestEnabled:true,signedIn:!!userId,user:profile,meetings:meetings.filter(m=>!m.deleted).map(m=>publicMeeting(m,userId)),coupons,createdAt,features:{kakaoMapKey:kakaoKey(env),schoolOtp:schoolOtpEnabled(env),...(env.PROFILE_CUSTOMIZATION_ENABLED==='true'?{profileCustomization:true}:{})}};}
   async function update(db,id,change){
     // Compare-and-swap ensures two simultaneous approvals cannot overfill a meeting.
     for(let n=0;n<8;n++){

@@ -116,3 +116,10 @@ test('the public demo stays usable when email delivery has not been configured',
   const response=await call('api/school/otp/send',{email:'student-test@hanyang.ac.kr'});
   assert.equal(response.status,503);
 });
+
+test('profile customization is preview-only until explicitly enabled',async t=>{
+  const preview=setup(t,{PROFILE_CUSTOMIZATION_ENABLED:'false'});
+  const enabled=setup(t,{PROFILE_CUSTOMIZATION_ENABLED:'true'});
+  assert.equal((await preview.client()('api/state')).body.features.profileCustomization,undefined);
+  assert.equal((await enabled.client()('api/state')).body.features.profileCustomization,true);
+});
