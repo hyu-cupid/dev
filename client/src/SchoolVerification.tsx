@@ -5,6 +5,7 @@ import {Button, Field, Heading, Info, s} from './ui';
 
 type Props = {onDone:()=>void; onDemo:()=>void};
 type Request = {challenge:string; expiresAt:number; email:string; sentAt:number};
+const codeLength = 8;
 
 export function SchoolEmailCard({onOpen}: {onOpen:()=>void}) {
   const {state}=useStore();
@@ -63,7 +64,7 @@ export default function SchoolVerification({onDone,onDemo}:Props) {
   const resendIn = request ? Math.max(0,Math.ceil((request.sentAt+60000-now)/1000)) : 0;
   const expired = request ? now>=request.expiresAt : false;
   return <>
-    <Heading title="학교 이메일 인증" subtitle="한양대 메일함에서 숫자 6자리 코드를 확인해요."/>
+    <Heading title="학교 이메일 인증" subtitle={`한양대 메일함에서 숫자 ${codeLength}자리 코드를 확인해요.`}/>
     <View style={s.card}>
       {verified ? <>
         <Info success>학교 이메일 확인을 완료했어요. 이 브라우저 또는 앱의 게스트 프로필에 확인 기록을 저장했어요.</Info>
@@ -77,8 +78,8 @@ export default function SchoolVerification({onDone,onDemo}:Props) {
         </> : <>
           <Info>{request.email}로 코드를 보냈어요. {expired?'코드가 만료됐어요. 다시 받아 주세요.':'코드는 10분 동안 사용할 수 있어요.'}</Info>
           <Field label="인증 코드" value={code} onChangeText={value=>setCode(value.replace(/[^0-9]/g,''))}
-            keyboardType="number-pad" textContentType="oneTimeCode" editable={!busy&&!expired} maxLength={6}/>
-          <Button loading={busy} disabled={expired||code.length!==6} onPress={()=>void verify()}>코드 확인</Button>
+            keyboardType="number-pad" textContentType="oneTimeCode" editable={!busy&&!expired} maxLength={codeLength}/>
+          <Button loading={busy} disabled={expired||code.length!==codeLength} onPress={()=>void verify()}>코드 확인</Button>
           <View style={[s.row,{marginTop:10,flexWrap:'wrap'}]}>
             <Button small secondary disabled={busy||resendIn>0} onPress={()=>void send()}>{resendIn>0?`다시 보내기 (${resendIn}초)`:'코드 다시 보내기'}</Button>
             <Button small secondary disabled={busy} onPress={()=>{setRequest(null);setError('');setCode('');}}>이메일 수정</Button>

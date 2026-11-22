@@ -71,7 +71,7 @@ test('a real result requires a school email, the originating guest and an accept
     const body=JSON.parse(options.body);
     calls.push(body);
     if(url.endsWith('/otp'))return Response.json({});
-    if(body.token!=='736291'||used)return Response.json({error_code:'otp_expired'},{status:403});
+    if(body.token!=='07362918'||used)return Response.json({error_code:'otp_expired'},{status:403});
     used=true;
     return Response.json({access_token:'internal-only',user:{email:address,email_confirmed_at:new Date().toISOString()}});
   };
@@ -87,12 +87,14 @@ test('a real result requires a school email, the originating guest and an accept
   const sent=await owner('api/school/otp/send',{email:address.toUpperCase()});
   assert.equal(sent.status,200);
   assert.deepEqual(calls[0],{email:address,create_user:true});
-  const input={email:address,code:'736291',challenge:sent.body.challenge};
+  const input={email:address,code:'07362918',challenge:sent.body.challenge};
   assert.equal((await friend('api/school/otp/verify',input)).status,400);
   assert.equal((await owner('api/school/otp/verify',{...input,email:'different@hanyang.ac.kr'})).status,400);
   assert.equal((await owner('api/school/otp/verify',{...input,challenge:'1000000000000.'+'a'.repeat(64)})).status,400);
   assert.equal(calls.length,1);
   assert.equal((await owner('api/school/otp/verify',{...input,code:'123456'})).status,400);
+  assert.equal(calls.length,1);
+  assert.equal((await owner('api/school/otp/verify',{...input,code:'12345678'})).status,400);
   const verified=await owner('api/school/otp/verify',input);
   assert.equal(verified.status,200);
   const profile=verified.body.state.user;

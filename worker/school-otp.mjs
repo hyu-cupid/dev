@@ -66,7 +66,7 @@ export async function handleSchoolOtp(action, input, profile, env, transport = f
   }
 
   const token = typeof input.code === 'string' ? input.code : '';
-  if (!/^\d{6}$/.test(token)) throw new SchoolOtpError(400, '메일로 받은 숫자 6자리를 입력해 주세요.');
+  if (!/^\d{8}$/.test(token)) throw new SchoolOtpError(400, '메일로 받은 숫자 8자리를 입력해 주세요.');
   const match = typeof input.challenge === 'string' && /^(\d{13})\.([a-f0-9]{64})$/.exec(input.challenge);
   const expiresAt = match ? Number(match[1]) : 0;
   if (expiresAt <= Date.now() || expiresAt > Date.now() + otpWindow) {
