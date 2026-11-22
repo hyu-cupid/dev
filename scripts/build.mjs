@@ -37,7 +37,7 @@ function collect(dir){
     let data=readFileSync(full),type=mime[path.extname(entry.name)]||'application/octet-stream';
     if(key==='/index.html'){
       let html=data.toString('utf8').replace('<html lang="en">','<html lang="ko">').replace(/<title>.*?<\/title>/,'<title>에잇 · ERICA 잇다</title>');
-      html=html.replace('</head>','<meta name="theme-color" content="#365cf5"/><meta name="description" content="에잇 ERICA 잇다 · 공강 시간의 밥친구를 찾고 함께 모임을 만들어요."/><link rel="icon" href="/favicon.svg"/></head>');
+      html=html.replace('</head>','<meta name="theme-color" content="#2F6BFF"/><meta name="description" content="에잇 ERICA 잇다 · 공강 시간의 밥친구를 찾고 함께 모임을 만들어요."/><link rel="icon" href="/favicon.svg"/></head>');
       if(!html.includes('/_expo/static/js/web/'))throw new Error('Expected an Expo web bundle.');
       data=Buffer.from(html,'utf8');
     }
