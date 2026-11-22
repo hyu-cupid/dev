@@ -3,20 +3,11 @@ import {Text, View} from 'react-native';
 import {useStore} from './store';
 import {Button, Field, Heading, Info, s} from './ui';
 
-type Props = {onDone:()=>void; onDemo:()=>void};
+type Props = {onDone:()=>void};
 type Request = {challenge:string; expiresAt:number; email:string; sentAt:number};
 const codeLength = 8;
 
-export function SchoolEmailCard({onOpen}: {onOpen:()=>void}) {
-  const {state}=useStore();
-  const verified=!!state.user?.schoolEmailVerifiedAt;
-  return <View style={[s.card,{marginTop:12,gap:10}]}>
-    <Text style={s.sectionTitle}>{verified?'학교 이메일 확인 완료':'학교 이메일 인증'}</Text>
-    <Button small secondary icon="mail-outline" onPress={onOpen}>{verified?'인증 상태 보기':'학교 메일로 인증하기'}</Button>
-  </View>;
-}
-
-export default function SchoolVerification({onDone,onDemo}:Props) {
+export default function SchoolVerification({onDone}:Props) {
   const {state,write,busy} = useStore();
   const [email,setEmail] = useState('');
   const [code,setCode] = useState('');
@@ -87,8 +78,8 @@ export default function SchoolVerification({onDone,onDemo}:Props) {
         </>}
         {!!error&&<Text accessibilityRole="alert" style={[s.error,{marginTop:12}]}>{error}</Text>}
       </> : <>
-        <Info>학교 인증 메일 발송을 준비 중이에요.</Info>
-        <Button secondary onPress={onDemo}>모의 인증 체험하기</Button>
+        <Info>지금은 학교 인증 메일을 보낼 수 없어요. 잠시 후 다시 시도해 주세요.</Info>
+        <Button secondary onPress={onDone}>마이페이지로 돌아가기</Button>
       </>}
       <Text style={[s.small,{marginTop:14}]}>이메일 인증으로 학교 메일 계정의 소유를 확인해요. ERICA 소속과 재학·휴학 여부는 별도 학적 확인이 필요해요.</Text>
     </View>

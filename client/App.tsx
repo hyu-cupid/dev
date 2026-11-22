@@ -3,13 +3,13 @@ import {View,Text,StyleSheet,ScrollView,Pressable,Modal,ActivityIndicator,Keyboa
 import {SafeAreaProvider,SafeAreaView,useSafeAreaInsets} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {StoreProvider,useStore} from './src/store';
-import {Activities,CreateMeeting,Home,MeetingDetail,MeetingList,Notifications,Profile,SchoolDemo,StoreDetail,Stores,Wallet,Welcome,z,type ScreenProps} from './src/screens';
+import {Activities,CreateMeeting,Home,MeetingDetail,MeetingList,Notifications,Profile,StoreDetail,Stores,Wallet,Welcome,z,type ScreenProps} from './src/screens';
 import {Button,colors,Icon,s,type IconName} from './src/ui';
 import type {Screen} from './src/types';
 import {Sidebar,RightRail} from './src/Desktop';
 import {initialRoute,isWeb,publishRoute,routeHash,subscribeRoute,webTitle} from './src/browser';
 import {MeetingLocationMap} from './src/LocationMaps';
-import SchoolVerification,{SchoolEmailCard} from './src/SchoolVerification';
+import SchoolVerification from './src/SchoolVerification';
 type Dialog={title:string;message:string;fn?:()=>Promise<void>|void;label?:string;danger?:boolean};
 const rootScreens=['home','meetings','stores','profile'];
 function EightApp(){
@@ -19,7 +19,7 @@ function EightApp(){
   const screen=history[history.length-1],user=store.state.user&&!store.paused?store.state.user:null;
   const go=useCallback((target:Screen)=>{setHistory(previous=>routeHash(previous[previous.length-1])===routeHash(target)?previous:!isWeb&&rootScreens.includes(target.name)?[target]:[...previous,target]);publishRoute(target);scroll.current?.scrollTo({y:0,animated:false});},[]);
   useEffect(()=>subscribeRoute(target=>{setDialog(null);setHistory(previous=>{if(routeHash(previous[previous.length-1])===routeHash(target))return previous;const index=previous.findIndex(s=>routeHash(s)===routeHash(target));return index>=0?previous.slice(0,index+1):[...previous,target];});scroll.current?.scrollTo({y:0,animated:false});}),[]);
-  useEffect(()=>{webTitle(!user?'게스트로 시작':({home:'홈',meetings:'모임 찾기',meeting:'모임 상세',create:'모임 만들기',activities:'내 활동',stores:'주변 매장',store:'매장 혜택',wallet:'내 쿠폰함',profile:'마이페이지',school:'학교 인증 체험','school-email':'학교 이메일 인증',notifications:'활동 소식'}[screen.name]));},[screen.name,user?.id]);
+  useEffect(()=>{webTitle(!user?'게스트로 시작':({home:'홈',meetings:'모임 찾기',meeting:'모임 상세',create:'모임 만들기',activities:'내 활동',stores:'주변 매장',store:'매장 혜택',wallet:'내 쿠폰함',profile:'마이페이지','school-email':'학교 이메일 인증',notifications:'활동 소식'}[screen.name]));},[screen.name,user?.id]);
   const back=useCallback(()=>{if(dialog){if(!dialogBusy)setDialog(null);return true;}if(history.length>1){if(isWeb)window.history.back();else setHistory(h=>h.slice(0,-1));scroll.current?.scrollTo({y:0,animated:false});return true;}if(screen.name!=='home'){go({name:'home'});return true;}return false;},[history.length,screen.name,dialog,dialogBusy,go]);
   useEffect(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',back);return()=>sub.remove();},[back]);
   useEffect(()=>{const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboard(true)),hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboard(false));return()=>{show.remove();hide.remove();if(toastTimeout.current)clearTimeout(toastTimeout.current);};},[]);
@@ -40,12 +40,11 @@ function EightApp(){
     case 'stores':content=<Stores {...props}/>;break;
     case 'store':content=<StoreDetail {...props} id={screen.id}/>;break;
     case 'wallet':content=<Wallet {...props}/>;break;
-    case 'profile':content=<><Profile {...props}/><SchoolEmailCard onOpen={()=>go({name:'school-email'})}/></>;break;
-    case 'school':content=<SchoolDemo {...props}/>;break;
-    case 'school-email':content=<SchoolVerification onDone={()=>go({name:'profile'})} onDemo={()=>go({name:'school'})}/>;break;
+    case 'profile':content=<Profile {...props}/>;break;
+    case 'school-email':content=<SchoolVerification onDone={()=>go({name:'profile'})}/>;break;
     case 'notifications':content=<Notifications {...props}/>;break;
   }
-  const navActive=['meeting','notifications'].includes(screen.name)?'meetings':screen.name==='store'?'stores':['wallet','school'].includes(screen.name)?'profile':screen.name;
+  const navActive=['meeting','notifications'].includes(screen.name)?'meetings':screen.name==='store'?'stores':['wallet','school-email'].includes(screen.name)?'profile':screen.name;
   const nav=[{name:'home',icon:'home-outline',label:'홈'},{name:'meetings',icon:'people-outline',label:'모임'},{name:'create',icon:'add',label:'개설'},{name:'stores',icon:'storefront-outline',label:'매장'},{name:'activities',icon:'calendar-outline',label:'내 활동'}] as const;
   return <SafeAreaView edges={['top','left','right']} style={styles.safe}><StatusBar style="dark"/>
     {user&&<View style={styles.header}><View style={[styles.headerInner,desktop&&{maxWidth:1320,paddingHorizontal:30}]}><Pressable accessibilityRole="button" accessibilityLabel="에잇 홈으로" onPress={()=>go({name:'home'})}><Text style={[z.brand,{fontSize:28}]}>에잇<Text style={{color:'#A2B3ED'}}> ·</Text></Text><Text style={z.brandSub}>ERICA, TOGETHER</Text></Pressable>{desktop&&<View style={[s.row,{backgroundColor:'#F0F4FF',paddingVertical:9,paddingHorizontal:13,borderRadius:10}]}><Icon name="location-outline" size={14} color="#8A9CCC"/><Text style={[s.small,{fontSize:10,color:'#8294BE'}]}>한양대학교 ERICA</Text><Icon name="shield-checkmark-outline" size={13} color="#8A9CCC"/></View>}<View style={[s.row,{gap:10}]}><View style={[styles.sync,store.offline&&{backgroundColor:'#FFF0E9'}]}><View style={[styles.syncDot,store.offline&&{backgroundColor:'#BC8262'}]}/><Text style={[styles.syncText,store.offline&&{color:'#BC8262'}]}>{store.offline?'연결 확인':'서버 공유'}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="모임 검색" onPress={()=>go({name:'meetings'})} style={styles.headerButton}><Icon name="search-outline" color="#7C8CAC"/></Pressable><Pressable accessibilityRole="button" accessibilityLabel="활동 소식" onPress={()=>go({name:'notifications'})} style={styles.headerButton}><Icon name="notifications-outline" color="#7C8CAC"/></Pressable><Pressable accessibilityRole="button" accessibilityLabel="내 프로필" onPress={()=>go({name:'profile'})} style={z.avatarSmall}><Text style={z.avatarSmallText}>{user.name.slice(0,1)}</Text></Pressable></View></View></View>}
