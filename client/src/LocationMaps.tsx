@@ -7,6 +7,7 @@ import {useStore} from './store';
 import type {MeetingLocation, Point, Shop} from './types';
 import {Brand, Button, Chips, colors, Heading, Icon, Info, s} from './ui';
 
+const canShowMap = Platform.OS==='web'||Platform.OS==='android';
 const zones = ['학교 안','학교 앞'] as const;
 const meetingSpots:Record<MeetingLocation['zone'],string[]> = {
   '학교 안':['학생식당','학생복지관','학술정보관','셔틀콕'],
@@ -53,7 +54,7 @@ export function MeetingPlaceConfirmation({place,location,onLocation}:{
   place:string;location:MeetingLocation;onLocation:(value:MeetingLocation)=>void;
 }){
   const {state}=useStore();
-  const key=state.features?.kakaoMapKey;
+  const key=canShowMap ? state.features?.kakaoMapKey : null;
   const [visible,setVisible]=useState(false);
   const [draft,setDraft]=useState<Point>();
   const [error,setError]=useState('');
@@ -94,7 +95,7 @@ export function MeetingPlaceConfirmation({place,location,onLocation}:{
             <Icon name="chevron-back" size={17}/><Text style={s.small}>뒤로</Text>
           </Pressable>
           <Heading title="매장 위치 확인" subtitle="입력한 장소가 맞는지 지도에서 확인해 주세요."/>
-          {Platform.OS==='web'&&key
+          {key
             ? <CampusMap apiKey={key} title="ERICA 모임 장소 선택 지도" markers={markers} onPick={pick}/>
             : <Info>카카오맵에서 입력한 장소를 검색할 수 있어요.</Info>}
           <View style={[s.card,locationStyles.details]}>
@@ -103,7 +104,7 @@ export function MeetingPlaceConfirmation({place,location,onLocation}:{
             <Text style={s.small}>한양대학교 ERICA 캠퍼스 · {zone}</Text>
           </View>
           <MapLink label={name} point={draft}/>
-          <Info>{Platform.OS==='web'&&key?'지도에서 만날 지점을 눌러 주세요. ':''}다른 장소라면 뒤로 가서 수정해 주세요.</Info>
+          <Info>{key?'지도에서 만날 지점을 눌러 주세요. ':''}다른 장소라면 뒤로 가서 수정해 주세요.</Info>
           {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
           <Button onPress={accept}>이 위치 사용</Button>
         </ScrollView>

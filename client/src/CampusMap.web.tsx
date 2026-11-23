@@ -2,7 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Text} from 'react-native';
 import type {Point} from './types';
 import type {CampusMapProps} from './map-types';
-import {campusCenter} from './map-types';
+import {campusCenter,campusMapHeight,kakaoMapsScriptUrl} from './map-types';
 import {s} from './ui';
 
 type LatLng = {getLat():number; getLng():number};
@@ -33,7 +33,7 @@ function loadMaps(apiKey:string):Promise<Maps> {
       else {script.remove();reject(new Error('카카오맵을 불러오지 못했어요.'));}
     };
     const timer = setTimeout(()=>done(),8000);
-    script.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(apiKey)+'&autoload=false';
+    script.src = kakaoMapsScriptUrl(apiKey);
     script.referrerPolicy = 'origin';
     script.async = true;
     script.onload = ()=>{
@@ -107,6 +107,6 @@ export default function CampusMap({apiKey,title,markers,onPick,onMarkerPress}:Ca
     {!map&&!error&&<Text accessibilityLiveRegion="polite" style={s.small}>카카오맵을 불러오고 있어요.</Text>}
     {!!error&&<Text accessibilityLiveRegion="polite" style={s.small}>{error}</Text>}
     <div ref={container} aria-label={title}
-      style={{width:'100%',height:240,borderRadius:12,overflow:'hidden',display:error?'none':'block'}}/>
+      style={{width:'100%',height:campusMapHeight,borderRadius:12,overflow:'hidden',display:error?'none':'block'}}/>
   </>;
 }
