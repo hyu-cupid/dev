@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {View,Text,Pressable,StyleSheet,TextInput,Platform,useWindowDimensions} from 'react-native';
+import {View,Text,Pressable,ScrollView,StyleSheet,TextInput,Platform,useWindowDimensions} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useStore} from './store';
 import type {Meeting,Screen,Shop} from './types';
@@ -9,6 +9,7 @@ import DateFields from './DateFields';
 import {initialRoute} from './browser';
 import {MeetingPlaceConfirmation,MeetingPlacePicker,ShopLocationMap} from './LocationMaps';
 import {ProfileDecorativeBadge,profileBackground,profileFrame,useProfileAppearance} from './ProfileCustomization';
+import {CreditWallet,MeetingPromotion,StoreAdPlaceholder,isPromoted} from './CreditFeatures';
 import type {MeetingLocation} from './types';
 export type ScreenProps={go:(screen:Screen)=>void;toast:(message:string)=>void;notice:(title:string,message:string)=>void;confirm:(title:string,message:string,fn:()=>Promise<void>|void,label?:string,danger?:boolean)=>void};
 export function MeetingCard({meeting:m,go}:Pick<ScreenProps,'go'>&{meeting:Meeting}){
@@ -19,6 +20,17 @@ export function MeetingCard({meeting:m,go}:Pick<ScreenProps,'go'>&{meeting:Meeti
     <View style={z.meetingMeta}><View style={s.row}><Icon name="time-outline" size={13}/><Text style={z.metaText}>{day(m.start)} {time(m.start)}</Text></View><View style={s.row}><Icon name="location-outline" size={13}/><Text numberOfLines={1} style={z.metaText}>{m.place}</Text></View></View>
     <View style={z.meetingFoot}><View style={s.row}><View style={z.avatarSmall}><Text style={z.avatarSmallText}>{m.hostName.slice(0,1)}</Text></View><Text style={s.small}>{m.hostName} · {m.hostDept}</Text></View><Text style={[z.count,st==='full'&&{color:'#9AA4B7'}]}>{count(m)}<Text style={{fontWeight:'400',fontSize:11,color:colors.muted}}> / {m.capacity}명</Text></Text></View>
   </Pressable>;
+}
+function FeaturedMeetings({meetings,go,showEmpty=false}:Pick<ScreenProps,'go'>&{meetings:Meeting[];showEmpty?:boolean}){
+  const {width}=useWindowDimensions();
+  if(!meetings.length&&!showEmpty)return null;
+  return <View style={{marginTop:7,marginBottom:16}}>
+    <View style={[s.between,{marginBottom:10}]}><Text style={s.sectionTitle}>상단 노출 모임</Text><Badge>크레딧 노출</Badge></View>
+    {meetings.length>1?<ScrollView horizontal contentContainerStyle={{gap:12}}>
+      {meetings.map(meeting=><View key={meeting.id} style={{width:Math.min(310,width-66)}}><MeetingCard meeting={meeting} go={go}/></View>)}
+    </ScrollView>:meetings[0]?<MeetingCard meeting={meetings[0]} go={go}/>:
+      <View style={[s.card,{padding:14}]}><Text style={s.small}>지금 상단에 노출 중인 모임이 없어요.</Text></View>}
+  </View>;
 }
 export function Welcome({go,toast}:ScreenProps){
   const {write,busy,state}=useStore(),[name,setName]=useState(state.user?.name||''),[dept,setDept]=useState(state.user?.dept||departments[0]),[error,setError]=useState('');
@@ -37,12 +49,15 @@ export function Welcome({go,toast}:ScreenProps){
 export function Home(props:ScreenProps){
   const {state}=useStore(),[filter,setFilter]=useState('전체'),user=state.user!;
   const open=state.meetings.filter(m=>status(m)==='open').sort((a,b)=>Number(a.hostId.startsWith('host-'))-Number(b.hostId.startsWith('host-'))||(a.hostId.startsWith('host-')?Date.parse(a.start)-Date.parse(b.start):0));
-  const list=(filter==='오늘 모임'?open.filter(m=>day(m.start)==='오늘'):filter==='곧 시작해요'?open.slice().sort((a,b)=>Date.parse(a.start)-Date.parse(b.start)).slice(0,2):open).slice(0,4);
+  const featured=open.filter(isPromoted),regular=open.filter(m=>!isPromoted(m));
+  const list=(filter==='오늘 모임'?regular.filter(m=>day(m.start)==='오늘'):filter==='곧 시작해요'?regular.slice().sort((a,b)=>Date.parse(a.start)-Date.parse(b.start)).slice(0,2):regular).slice(0,4);
   return <><Text style={[s.small,{marginBottom:8}]}>{new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})}</Text><Heading title="공강을, 함께하는 시간으로." subtitle={user.name+'님, 오늘은 누구와 함께할까요?'}/>
     <Hero name={user.name} onPress={()=>props.go({name:'meetings'})}/>
+    <StoreAdPlaceholder/>
+    <FeaturedMeetings meetings={featured} go={props.go} showEmpty/>
     <View style={z.categories}>{([{emoji:'🍚',name:'밥친구'},{emoji:'⚽',name:'운동'},{emoji:'📚',name:'스터디'},{emoji:'🎨',name:'취미'}]).map(item=><Pressable accessibilityRole="button" key={item.name} onPress={()=>item.name==='밥친구'?props.go({name:'meetings'}):props.notice(item.name+' 모임은 준비 중이에요','이번 데모에서는 3~6인 식사 모임을 먼저 체험할 수 있어요.')} style={z.category}><Text style={{fontSize:25}}>{item.emoji}</Text><Text style={z.categoryName}>{item.name}</Text><Text style={z.categoryHint}>{item.name==='밥친구'?'지금 모집 중':'준비 중'}</Text></Pressable>)}</View>
     <View style={s.sectionHead}><View style={{flex:1}}><Text style={s.sectionTitle}>지금, 캠퍼스에서는</Text><Text style={[s.small,{marginTop:7}]}>공강 시간에 딱 맞는 모임을 찾아보세요.</Text></View><Pressable accessibilityRole="button" onPress={()=>props.go({name:'meetings'})}><Text style={s.link}>전체 보기 →</Text></Pressable></View>
-    <Chips items={['전체','오늘 모임','곧 시작해요']} value={filter} onChange={setFilter}/>{list.length?list.map(m=><MeetingCard key={m.id} meeting={m} go={props.go}/>):<Empty title="아직 모집 중인 모임이 없어요" description="첫 번째 모임을 직접 만들어 보세요." action={<Button small onPress={()=>props.go({name:'create'})}>모임 만들기</Button>}/>}
+    <Chips items={['전체','오늘 모임','곧 시작해요']} value={filter} onChange={setFilter}/>{list.length?list.map(m=><MeetingCard key={m.id} meeting={m} go={props.go}/>):open.length?<Text style={s.small}>이 조건의 일반 모집글이 없어요.</Text>:<Empty title="아직 모집 중인 모임이 없어요" description="첫 번째 모임을 직접 만들어 보세요." action={<Button small onPress={()=>props.go({name:'create'})}>모임 만들기</Button>}/>}
     <Pressable accessibilityRole="button" onPress={()=>props.go({name:'activities'})} style={[s.card,s.between,{marginTop:17,backgroundColor:'#EDF2FF'}]}><View><Text style={{fontSize:14,fontWeight:'700',color:colors.blue}}>나의 약속은 어디까지 왔을까?</Text><Text style={[s.small,{marginTop:5}]}>신청 결과와 내가 개설한 모임 확인하기</Text></View><Icon name="arrow-forward" color={colors.blue}/></Pressable>
     <View style={s.sectionHead}><Text style={s.sectionTitle}>공강을 채우는 작은 혜택</Text><Pressable accessibilityRole="button" onPress={()=>props.go({name:'stores'})}><Text style={s.link}>더 보기 →</Text></Pressable></View><ShopCards items={shops.slice(0,2)} go={props.go}/>
   </>;
@@ -50,9 +65,12 @@ export function Home(props:ScreenProps){
 export function MeetingList(props:ScreenProps){
   const {state}=useStore(),[query,setQuery]=useState(''),[filter,setFilter]=useState('전체');
   const list=state.meetings.filter(m=>(filter!=='모집 중'||status(m)==='open')&&(filter!=='오늘'||day(m.start)==='오늘')&&(filter!=='정문 근처'||m.place.includes('정문'))&&(!tags.includes(filter)||m.tag===filter)&&[m.title,m.place,m.description].some(x=>x.toLowerCase().includes(query.trim().toLowerCase()))).sort((a,b)=>Number(status(a)==='closed')-Number(status(b)==='closed')||Date.parse(a.start)-Date.parse(b.start));
+  const featured=list.filter(isPromoted),regular=list.filter(m=>!isPromoted(m));
   return <><Heading title="모임 찾기" subtitle="취향이 맞는 밥친구를 만나 보세요." action={<Button small onPress={()=>props.go({name:'create'})} icon="add">개설</Button>}/>
     <View style={[s.row,z.search]}><Icon name="search-outline" size={18}/><TextInput accessibilityLabel="모임 검색" value={query} onChangeText={setQuery} placeholder="제목이나 장소로 찾아보세요" placeholderTextColor="#A5AEC0" style={z.searchInput}/>{!!query&&<Pressable accessibilityRole="button" accessibilityLabel="검색 지우기" onPress={()=>setQuery('')}><Icon name="close-circle" size={18}/></Pressable>}</View>
-    <Chips items={['전체','모집 중','오늘','정문 근처',...tags]} value={filter} onChange={setFilter}/><Text style={[s.small,{marginBottom:13}]}>{list.length}개의 모임</Text>{list.length?list.map(m=><MeetingCard key={m.id} meeting={m} go={props.go}/>):<Empty title="찾는 모임이 없어요" description="검색어나 조건을 바꾸거나 직접 모임을 만들어 보세요." action={<Button small secondary onPress={()=>{setQuery('');setFilter('전체');}}>필터 초기화</Button>}/>}
+    <Chips items={['전체','모집 중','오늘','정문 근처',...tags]} value={filter} onChange={setFilter}/><Text style={[s.small,{marginBottom:13}]}>{list.length}개의 모임</Text>
+    <FeaturedMeetings meetings={featured} go={props.go}/>
+    {list.length?regular.map(m=><MeetingCard key={m.id} meeting={m} go={props.go}/>):<Empty title="찾는 모임이 없어요" description="검색어나 조건을 바꾸거나 직접 모임을 만들어 보세요." action={<Button small secondary onPress={()=>{setQuery('');setFilter('전체');}}>필터 초기화</Button>}/>}
   </>;
 }
 export function MeetingDetail({id,...props}:ScreenProps&{id?:string}){
@@ -68,6 +86,7 @@ export function MeetingDetail({id,...props}:ScreenProps&{id?:string}){
       a?<><Info success={a.status==='accepted'}>{applicationLabel[a.status]}{a.status==='pending'?'\n개설자가 신청을 확인하고 있어요.':a.status==='accepted'?'\n약속 시간과 장소를 확인해 주세요.':'\n다른 모임에서 새로운 친구를 만나 보세요.'}</Info>{st!=='closed'&&<Button secondary disabled={busy} onPress={()=>props.confirm('참여 신청을 취소할까요?','신청 기록과 확정 인원에서 빠집니다. 모집 중이면 다시 신청할 수 있어요.',async()=>{await write('meetings/'+m.id+'/cancel',{});props.toast('신청을 취소했어요.');},'신청 취소하기')}>참여 신청 취소</Button>}{String(m.hostId).startsWith('host-')&&a.status==='pending'&&st!=='closed'&&<View style={{marginTop:13}}><Text style={[s.small,{marginBottom:9}]}>기본 샘플 모임에서만 승인 결과를 모의 체험할 수 있어요.</Text><View style={s.row}><Button small secondary disabled={busy} onPress={()=>void run('decide',{userId:user.id,decision:'accepted',simulate:true},'시연: 참여가 확정되었어요.')}>승인 체험</Button><Button small secondary disabled={busy} onPress={()=>void run('decide',{userId:user.id,decision:'rejected',simulate:true},'시연: 거절 결과를 반영했어요.')}>거절 체험</Button></View></View>}</>:
       <Button disabled={busy||st!=='open'} icon="person-add-outline" onPress={()=>void run('apply',{},'참여를 신청했어요. 개설자의 승인을 기다려 주세요.')}>{st==='open'?'참여 신청하기':statusLabel[st]}</Button>}
     </View>
+    {own&&<MeetingPromotion meeting={m} {...props}/>}
     <View style={[s.card,{marginTop:16}]}><Text style={s.sectionTitle}>함께하는 친구들 · {count(m)}명</Text><View style={[s.row,{flexWrap:'wrap',marginTop:15}]}>{[{id:m.hostId,name:m.hostName},...m.members].map((member,i)=><View key={member.id} style={[s.row,{backgroundColor:'#F4F6FC',padding:10,borderRadius:10}]}><View style={z.avatarSmall}><Text style={z.avatarSmallText}>{member.name.slice(0,1)}</Text></View><Text style={s.small}>{member.name}{i===0?' · 개설자':''}</Text></View>)}</View></View>
     {own&&<View style={[s.card,{marginTop:16}]}><Text style={s.sectionTitle}>참여 신청 · {pending.length}명 대기</Text>{!m.applications.length&&<Text style={[s.small,{marginTop:14}]}>아직 참여 신청이 없어요.</Text>}{m.applications.map(item=><View key={item.userId} style={z.applicant}><View style={{flex:1}}><Text style={{fontWeight:'700',fontSize:13,color:colors.ink}}>{item.name}</Text><Text style={[s.small,{marginTop:5}]}>{item.dept} · {applicationLabel[item.status]}</Text></View>{item.status==='pending'&&<View style={s.row}><Button small secondary disabled={busy||st==='closed'} onPress={()=>void run('decide',{userId:item.userId,decision:'rejected'},'신청을 거절했어요.')}>거절</Button><Button small disabled={busy||st!=='open'} onPress={()=>void run('decide',{userId:item.userId,decision:'accepted'},'참여를 승인했어요.')}>승인</Button></View>}</View>)}{st==='open'&&<Button small secondary disabled={busy} style={{marginTop:15}} onPress={()=>void run('sample',{},'시연용 학생의 신청을 추가했어요.')}>시연용 신청자 추가</Button>}</View>}
   </>;
@@ -112,6 +131,7 @@ export function Profile(props:ScreenProps){
   const appearance=useProfileAppearance(u.id,customizationEnabled);
   function row(icon:IconName,title:string,sub:string,fn:()=>void){return <Pressable accessibilityRole="button" onPress={fn} style={z.setting}><Icon name={icon} color="#8C9FC6"/><View style={{flex:1}}><Text style={{fontSize:13,fontWeight:'600',color:'#5B6B87'}}>{title}</Text><Text style={[s.small,{fontSize:10,marginTop:4}]}>{sub}</Text></View><Icon name="chevron-forward" size={15}/></Pressable>;}
   return <><Heading title="마이페이지" subtitle="오늘도, 함께하는 캠퍼스."/><View style={[s.card,{alignItems:'center',paddingVertical:28},profileBackground(appearance)]}><View style={[z.avatar,{width:66,height:66,borderRadius:24},profileFrame(appearance)]}><Text style={[z.avatarText,{fontSize:26}]}>{u.name.slice(0,1)}</Text></View><Text style={{fontSize:23,fontWeight:'800',color:colors.ink,marginTop:15}}>{u.name}</Text><Text style={[s.small,{marginTop:7}]}>{u.dept}</Text><View style={[s.row,{marginTop:12,flexWrap:'wrap',justifyContent:'center'}]}><Badge tone={u.schoolEmailVerifiedAt?'green':'blue'}>{u.schoolEmailVerifiedAt?'학교 이메일 확인 완료':'공개 데모 · 게스트'}</Badge><ProfileDecorativeBadge appearance={appearance}/></View><View style={z.stats}>{[{n:hosted,label:'개설 모임',name:'activities'},{n:joined,label:'확정 약속',name:'activities'},{n:state.coupons.length,label:'내 쿠폰',name:'wallet'}].map(item=><Pressable accessibilityRole="button" key={item.label} onPress={()=>props.go({name:item.name as 'activities'|'wallet'})} style={{flex:1,alignItems:'center'}}><Text style={z.statNumber}>{item.n}</Text><Text style={[s.small,{marginTop:6}]}>{item.label}</Text></Pressable>)}</View></View>
+    <CreditWallet confirm={props.confirm} toast={props.toast}/>
     <View style={[s.card,{padding:0,marginTop:17}]}>{row('people-outline','내 활동','신청 상태와 개설한 모임',()=>props.go({name:'activities'}))}{row('ticket-outline','내 쿠폰함','저장한 시연용 쿠폰',()=>props.go({name:'wallet'}))}{row('shield-checkmark-outline','학교 이메일 인증',u.schoolEmailVerifiedAt?'확인 완료 · 인증 상태 보기':'@hanyang.ac.kr 메일로 인증',()=>props.go({name:'school-email'}))}{row('color-palette-outline','프로필 꾸미기',customizationEnabled?'테두리, 배지, 배경 설정':'준비 중 · 미리보기',()=>props.go({name:'profile-customization'}))}{row('information-circle-outline','에잇 데모 안내','큐피트 팀의 캠퍼스 연결 서비스',()=>props.notice('에잇 · ERICA 잇다','캠퍼스에서 밥친구를 만나는 공개 데모예요. 웹과 같은 서버에서 모임을 공유합니다. 학교 이메일 인증으로 메일 계정의 소유를 확인해요. 매장·쿠폰은 시연용이며 실제 채팅·푸시·예약·결제·GPS는 제공하지 않아요. 앱과 브라우저의 게스트는 각각 별개예요. 쿠키·앱 데이터 삭제나 세션 만료 시 기존 권한을 복구할 수 없어요.'))}{row('log-out-outline','시작 화면으로','이 앱의 게스트 세션은 유지해요',()=>props.confirm('시작 화면으로 돌아갈까요?','닉네임을 다시 입력해도 이 앱의 기존 게스트로 이어집니다. 모임과 쿠폰은 유지돼요.',()=>{pause();props.go({name:'home'});},'돌아가기'))}</View><Info>게스트 권한은 같은 브라우저·앱의 세션에 연결돼요.{'\n'}세션 만료·쿠키·앱 데이터 삭제 시 기존 모임 관리 권한을 복구할 수 없어요. 실제 학생 자격을 확인한 계정은 아닙니다.</Info>
   </>;
 }

@@ -21,6 +21,19 @@ export class D1Storage {
   async meeting(id){const row=await this.db.prepare('SELECT data, revision FROM meetings WHERE id = ?').bind(id).first();return row?{data:JSON.parse(row.data),revision:row.revision}:null;}
   async createMeeting(m){await this.db.prepare('INSERT INTO meetings (id,data,revision) VALUES (?,?,0)').bind(String(m.id),JSON.stringify(m)).run();}
   async compareAndSwap(id,revision,data){return (await this.db.prepare('UPDATE meetings SET data = ?, revision = revision + 1 WHERE id = ? AND revision = ?').bind(JSON.stringify(data),id,revision).run()).meta.changes===1;}
+  async changeCredits(key,expected,next,meeting){
+    const guard=meeting?' AND EXISTS (SELECT 1 FROM meetings WHERE id=? AND revision=?)':'';
+    const match=meeting?[String(meeting.data.id),meeting.revision]:[];
+    const wallet=expected===null
+      ?this.db.prepare('INSERT INTO metadata (key,value) SELECT ?,? WHERE 1=1'+guard+' ON CONFLICT(key) DO NOTHING').bind(key,next,...match)
+      :this.db.prepare('UPDATE metadata SET value=? WHERE key=? AND value=?'+guard).bind(next,key,expected,...match);
+    if(!meeting)return (await wallet.run()).meta.changes===1;
+    // Only the transaction that wrote this unique wallet value can update the meeting.
+    const promote=this.db.prepare('UPDATE meetings SET data=?,revision=revision+1 WHERE id=? AND revision=? AND EXISTS (SELECT 1 FROM metadata WHERE key=? AND value=?)')
+      .bind(JSON.stringify(meeting.data),...match,key,next);
+    const [charged]=await this.db.batch([wallet,promote]);
+    return charged.meta.changes===1;
+  }
   async coupons(userId){return (await this.db.prepare('SELECT coupon_id FROM coupons WHERE user_id = ?').bind(userId).all()).results.map(c=>c.coupon_id);}
   async saveCoupon(userId,id){await this.db.prepare('INSERT OR IGNORE INTO coupons (user_id,coupon_id) VALUES (?,?)').bind(userId,id).run();}
   async importLegacy(meetings,coupons,userId){
@@ -79,6 +92,12 @@ export class SupabaseStorage {
   async meeting(id){return (await this.request('eight_meetings',{query:{select:'data,revision',id:'eq.'+id,limit:1}}))[0]??null;}
   async createMeeting(m){await this.request('eight_meetings',{method:'POST',body:{id:String(m.id),data:m}});}
   compareAndSwap(id,revision,data){return this.rpc('eight_compare_and_swap',{p_id:String(id),p_revision:revision,p_data:data});}
+  changeCredits(key,expected,next,meeting){
+    return this.rpc('eight_change_credits',{
+      p_key:key,p_expected:expected,p_next:next,
+      p_meeting_id:meeting?String(meeting.data.id):null,p_meeting_revision:meeting?.revision??null,p_meeting:meeting?.data??null
+    });
+  }
   async coupons(userId){return (await this.request('eight_coupons',{query:{select:'coupon_id',user_id:'eq.'+userId}})).map(r=>r.coupon_id);}
   async saveCoupon(userId,id){await this.request('eight_coupons',{method:'POST',prefer:'resolution=ignore-duplicates',body:{user_id:userId,coupon_id:id}});}
   async importLegacy(meetings,coupons,userId){if(meetings.length||coupons.length)await this.rpc('eight_import_legacy',{p_meetings:meetings,p_coupons:coupons,p_user_id:userId});}

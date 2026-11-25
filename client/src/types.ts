@@ -1,9 +1,10 @@
 export type Application = {userId:string; name:string; dept:string; status:'pending'|'accepted'|'rejected'};
 export type Point = {lat:number; lng:number};
 export type MeetingLocation = {zone:'학교 안'|'학교 앞'} & (Point | {lat?:never; lng?:never});
-export type Meeting = {id:string|number; title:string; place:string; location?:MeetingLocation; start:string; capacity:number; hostId:string; hostName:string; hostDept:string; description:string; members:{id:string;name:string}[]; applications:Application[]; closed:boolean; tag:string};
+export type Meeting = {id:string|number; title:string; place:string; location?:MeetingLocation; start:string; capacity:number; hostId:string; hostName:string; hostDept:string; description:string; members:{id:string;name:string}[]; applications:Application[]; closed:boolean; tag:string; promotedUntil?:number};
 export type Profile = {id:string; name:string; dept:string; email?:string; guest?:boolean; demoVerified?:boolean; studentStatus?:string; schoolEmailVerifiedAt?:string};
-export type State = {user:Profile|null; meetings:Meeting[]; coupons:string[]; createdAt:string; signedIn:boolean; features?:{kakaoMapKey:string|null; schoolOtp:boolean; profileCustomization?:boolean}};
+export type DemoCredits = {balance:number; revision:number; topUpAmount:number; promotionCost:number; promotionMinutes:number};
+export type State = {user:Profile|null; meetings:Meeting[]; coupons:string[]; createdAt:string; signedIn:boolean; credits?:DemoCredits; features?:{kakaoMapKey:string|null; schoolOtp:boolean; profileCustomization?:boolean}};
 export type MeetingInput = {title:string; description:string; place:string; location?:MeetingLocation; start:string; capacity:number; tag:string};
 export type Screen = {name:'home'|'meetings'|'meeting'|'create'|'activities'|'stores'|'store'|'wallet'|'profile'|'profile-customization'|'school-email'|'notifications'; id?:string};
 export type Shop = {id:string; name:string; type:string; emoji:string; caption:string; place:string; address:string; benefit:string; desc:string; conditions:string; hours:string; color:string};

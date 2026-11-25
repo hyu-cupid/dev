@@ -7,3 +7,4 @@ dist/.openai/
 .dev.vars*
 outputs/
 .sites-runtime/
+/supabase/.temp/

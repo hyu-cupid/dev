@@ -5,6 +5,9 @@ import {handleSchoolOtp,schoolOtpEnabled,SchoolOtpError} from './school-otp.mjs'
 const COUPONS=new Set(['cafe','sodam','pasta','bakery']);
 const SESSION_COOKIE='eight_guest';
 const SESSION_SECONDS=90*24*60*60;
+const creditTerms={topUpAmount:30,promotionCost:10,promotionMinutes:60};
+const creditKey=userId=>'demoCredits:'+userId;
+const walletFrom=value=>value===null?{balance:0,revision:0}:JSON.parse(value);
 async function tokenHash(token){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function guestIdentity(request,db){
   const bearer=request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
@@ -39,6 +42,27 @@ function meetingLocation(input){
 function kakaoKey(env){return /^[a-f0-9]{32}$/i.test(env.KAKAO_MAP_JS_KEY||'')?env.KAKAO_MAP_JS_KEY:null;}
 function validateMeeting(b,allowPast=false){const title=clean(b.title,60,'모임 제목'),description=clean(b.description,1000,'모임 소개'),place=clean(b.place,60,'장소');const capacity=Number(b.capacity);if(!Number.isInteger(capacity)||capacity<3||capacity>6)fail(400,'정원은 개설자를 포함해 3~6명이에요.');if(!Number.isFinite(Date.parse(b.start))||(!allowPast&&Date.parse(b.start)<=Date.now()))fail(400,'현재 이후의 시작 일시를 선택해 주세요.');return {title,description,place,...meetingLocation(b.location),capacity,start:new Date(b.start).toISOString(),tag:typeof b.tag==='string'?b.tag.slice(0,30):'새 친구 환영'};}
 function publicMeeting(m,userId){return {...m,applications:m.hostId===userId?m.applications:m.applications.filter(a=>a.userId===userId)};}
+async function applyCreditAction(db,userId,revision,meetingId){
+  const key=creditKey(userId),raw=await db.metadata(key),wallet=walletFrom(raw);
+  const stale='크레딧이나 모임 정보가 바뀌었어요. 잠시 후 다시 시도해 주세요.';
+  if(revision!==wallet.revision)fail(409,stale);
+  let balance=wallet.balance+creditTerms.topUpAmount;
+  let meeting=null;
+  if(meetingId!==null){
+    meeting=await db.meeting(meetingId);
+    if(!meeting||meeting.data.deleted)fail(404,'모임을 찾을 수 없어요.');
+    const {data}=meeting;
+    if(data.hostId!==userId)fail(403,'내가 개설한 모임만 상단에 올릴 수 있어요.');
+    requireRoom(data);
+    const now=Date.now();
+    if(data.promotedUntil>now)fail(409,'이미 상단에 노출 중인 모임이에요.');
+    if(wallet.balance<creditTerms.promotionCost)fail(409,'크레딧이 부족해요. 마이페이지에서 체험 충전해 주세요.');
+    balance=wallet.balance-creditTerms.promotionCost;
+    meeting.data={...data,promotedUntil:Math.min(now+creditTerms.promotionMinutes*60000,Date.parse(data.start))};
+  }
+  const next=JSON.stringify({balance,revision:wallet.revision+1,operation:crypto.randomUUID()});
+  if(!await db.changeCredits(key,raw,next,meeting))fail(409,stale);
+}
 export function createHandler(assets,makeSeed,{supabaseFetch,authFetch}={}){
   const resolveStorage=createStorageResolver(supabaseFetch);
   const initialized=new WeakMap();
@@ -47,9 +71,10 @@ export function createHandler(assets,makeSeed,{supabaseFetch,authFetch}={}){
     const p=db.bootstrap(makeSeed);
     initialized.set(db,p);try{return await p;}catch(e){initialized.delete(db);throw e;}
   }
-  async function state(db,userId,createdAt,env){const [meetings,profile,coupons]=await Promise.all([
-    db.meetings(),userId?db.profile(userId):null,userId?db.coupons(userId):[]
-  ]);return {version:3,shared:true,guestEnabled:true,signedIn:!!userId,user:profile,meetings:meetings.filter(m=>!m.deleted).map(m=>publicMeeting(m,userId)),coupons,createdAt,features:{kakaoMapKey:kakaoKey(env),schoolOtp:schoolOtpEnabled(env),...(env.PROFILE_CUSTOMIZATION_ENABLED==='true'?{profileCustomization:true}:{})}};}
+  async function state(db,userId,createdAt,env){const [meetings,profile,coupons,walletRaw]=await Promise.all([
+    db.meetings(),userId?db.profile(userId):null,userId?db.coupons(userId):[],userId?db.metadata(creditKey(userId)):null
+  ]);const {balance,revision}=walletFrom(walletRaw);
+  return {version:3,shared:true,guestEnabled:true,signedIn:!!userId,user:profile,meetings:meetings.filter(m=>!m.deleted).map(m=>publicMeeting(m,userId)),coupons,createdAt,...(profile?{credits:{balance,revision,...creditTerms}}:{}),features:{kakaoMapKey:kakaoKey(env),schoolOtp:schoolOtpEnabled(env),...(env.PROFILE_CUSTOMIZATION_ENABLED==='true'?{profileCustomization:true}:{})}};}
   async function update(db,id,change){
     // Compare-and-swap ensures two simultaneous approvals cannot overfill a meeting.
     for(let n=0;n<8;n++){
@@ -107,6 +132,11 @@ export function createHandler(assets,makeSeed,{supabaseFetch,authFetch}={}){
       }
       const user=await db.profile(userId);
       if(!user)fail(403,'학교 인증 체험을 먼저 완료해 주세요.');
+      const promotion=/^\/api\/meetings\/([^/]+)\/promote$/.exec(p);
+      if(p==='/api/credits/top-up'||promotion){
+        await applyCreditAction(db,userId,b.revision,promotion?.[1]??null);
+        return json({state:await currentState(userId)});
+      }
       if(p==='/api/school/otp/send'||p==='/api/school/otp/verify'){
         if(!guestId)fail(401,'게스트로 다시 연결한 후 인증해 주세요.');
         if(user.schoolEmailVerifiedAt)return json({state:await currentState(userId)});

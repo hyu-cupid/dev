@@ -2,7 +2,7 @@
 // Its own server-to-server credential is hashed here; the original exists only
 // in the Sites secret store, never in Expo/web bundles or this source tree.
 export const BACKEND_TOKEN_SHA256='5cc581c76ca873de6d625f0a1d6e4738f492f406c12ba1bca94f541a0c4ad5d5';
-const allowed=new Set(['eight_profiles','eight_meetings','eight_coupons','eight_metadata','eight_guest_sessions','rpc/eight_bootstrap','rpc/eight_compare_and_swap','rpc/eight_import_legacy','rpc/eight_import_d1']);
+const allowed=new Set(['eight_profiles','eight_meetings','eight_coupons','eight_metadata','eight_guest_sessions','rpc/eight_bootstrap','rpc/eight_compare_and_swap','rpc/eight_import_legacy','rpc/eight_import_d1','rpc/eight_change_credits']);
 export async function storageProxy(request:Request,env:(name:string)=>string|undefined,transport:typeof fetch=fetch,expectedHash=BACKEND_TOKEN_SHA256){
   const reject=(status:number)=>new Response(JSON.stringify({error:'Storage access denied'}),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   const token=request.headers.get('X-Eight-Backend-Token')||'';

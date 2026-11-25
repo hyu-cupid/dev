@@ -21,6 +21,16 @@ export function mockSupabase(){
         const row=tables.eight_meetings.find(m=>m.id===body.p_id&&m.revision===body.p_revision);
         if(row){row.data=body.p_data;row.revision++;}return response(!!row);
       }
+      if(rpc==='eight_change_credits'){
+        const wallet=tables.eight_metadata.find(row=>row.key===body.p_key);
+        if((wallet?.value??null)!==body.p_expected)return response(false);
+        const meeting=tables.eight_meetings.find(row=>row.id===body.p_meeting_id&&row.revision===body.p_meeting_revision);
+        if(body.p_meeting_id&&!meeting)return response(false);
+        if(wallet)wallet.value=body.p_next;
+        else tables.eight_metadata.push({key:body.p_key,value:body.p_next});
+        if(meeting){meeting.data=body.p_meeting;meeting.revision++;}
+        return response(true);
+      }
       if(rpc==='eight_import_legacy'){
         for(const m of body.p_meetings)if(!tables.eight_meetings.some(r=>r.id===String(m.id)))tables.eight_meetings.push({id:String(m.id),data:m,revision:0,sort_order:nextOrder++});
         for(const id of body.p_coupons)if(!tables.eight_coupons.some(r=>r.user_id===body.p_user_id&&r.coupon_id===id))tables.eight_coupons.push({user_id:body.p_user_id,coupon_id:id});
