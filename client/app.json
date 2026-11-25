@@ -2,14 +2,14 @@
   "expo": {
     "name": "에잇 · ERICA 잇다",
     "slug": "eight-erica-mobile",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "eight-erica",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F6F8FC",
     "ios": {"supportsTablet": true, "bundleIdentifier": "com.cupit.eightdemo", "config": {"usesNonExemptEncryption": false}},
-    "android": {"package": "com.cupit.eightdemo", "versionCode": 3, "permissions": [], "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.VIBRATE"]},
+    "android": {"package": "com.cupit.eightdemo", "versionCode": 4, "permissions": [], "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.VIBRATE"]},
     "plugins": ["expo-secure-store", "@react-native-community/datetimepicker"],
     "web": {"bundler": "metro", "name": "에잇 · ERICA 잇다"}
   }

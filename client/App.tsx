@@ -42,7 +42,7 @@ function EightApp(){
     case 'store':content=<StoreDetail {...props} id={screen.id}/>;break;
     case 'wallet':content=<Wallet {...props}/>;break;
     case 'profile':content=<Profile {...props}/>;break;
-    case 'profile-customization':content=<ProfileCustomization onDone={()=>go({name:'profile'})} toast={props.toast}/>;break;
+    case 'profile-customization':content=<ProfileCustomization onDone={()=>go({name:'profile'})} toast={props.toast} confirm={props.confirm}/>;break;
     case 'school-email':content=<SchoolVerification onDone={()=>go({name:'profile'})}/>;break;
     case 'notifications':content=<Notifications {...props}/>;break;
   }

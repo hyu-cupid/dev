@@ -26,9 +26,10 @@ for(const provider of ['d1','supabase']){
     }
     const owner=client(),visitor=client(),anonymous=client();
     const initial=(await owner('guest',{name:'개설자'})).state.credits;
-    assert.deepEqual(initial,{balance:0,revision:0,topUpAmount:30,promotionCost:10,promotionMinutes:60});
+    assert.deepEqual(initial,{balance:0,revision:0,topUpAmount:30,promotionCost:10,promotionMinutes:60,unlockedProfileStyles:[],profilePreviewCost:5});
     await visitor('guest',{name:'방문자'});
     assert.equal((await anonymous('credits/top-up',{revision:0})).status,401);
+    assert.equal((await owner('credits/preview-style',{styleId:'gold-spoon',revision:0})).status,409);
     const start=Date.now()+20*60000;
     const input={title:'시연 모임',description:'함께 식사해요',place:'학생식당',capacity:3,start:new Date(start).toISOString()};
     const first=(await owner('meetings',input)).meeting.id;
@@ -52,5 +53,16 @@ for(const provider of ['d1','supabase']){
     await owner('meetings/'+promoted[0].id+'/close',{});
     assert.equal((await owner('meetings/'+promoted[0].id+'/promote',{revision:2})).status,409);
     assert.equal((await owner('state')).credits.balance,20);
+
+    assert.equal((await owner('credits/preview-style',{styleId:'missing',revision:2})).status,400);
+    const preview={styleId:'gold-spoon',revision:2};
+    const unlocks=await Promise.all([owner('credits/preview-style',preview),owner('credits/preview-style',preview)]);
+    assert.deepEqual(unlocks.map(result=>result.status).sort(),[200,409]);
+    assert.equal((await owner('credits/preview-style',{...preview,revision:3})).status,409);
+    const reopened=(await owner('state')).credits;
+    assert.equal(reopened.balance,15);
+    assert.deepEqual(reopened.unlockedProfileStyles,['gold-spoon']);
+    assert.deepEqual((await visitor('state')).credits.unlockedProfileStyles,[]);
+    assert.deepEqual((await owner('credits/top-up',{revision:3})).state.credits.unlockedProfileStyles,['gold-spoon']);
   });
 }
